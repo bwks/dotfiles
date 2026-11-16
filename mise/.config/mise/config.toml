@@ -1,6 +1,10 @@
 [settings.upgrade]
 auto_prune = false
 
+[env]
+AGENT_BUS_HOST_PROJECT = "{{env.HOME}}/.claude/projects/-home-bradmin-code-rust-sherpa"
+AGENT_BUS_REPO = "bwks/sherpa"
+
 [tools]
 gh = "latest"
 node = "lts"
@@ -20,7 +24,7 @@ run = 'pass-cli run --env-file "$HOME/.config/mise/sherpa.env" --env-file "$HOME
 
 [tasks."agent-bus:bus"]
 description = "Start the agent bus with NKey auth on the dev lab's bridge, as the host"
-run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" bus start --lab "$HOME/code/rust/sherpa/tests/environments/dev" --agents "$HOME/.config/agent-bus/agents.toml"' '''
+run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" bus start --lab "$HOME/labs/sherpa-dev" --agents "$HOME/.config/agent-bus/agents.toml"' '''
 
 [tasks."agent-bus:send"]
 description = "Send a task or answer to a guest agent, as the host"
@@ -33,12 +37,17 @@ raw_args = true
 run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" cancel "$@"' cancel'''
 
 [tasks."agent-bus:usage"]
-description = "Show cost and token usage per task from the bus, as the host"
+description = "Show cost and token usage per task from the host's record, as the host"
 raw_args = true
 run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" usage "$@"' usage'''
 
+[tasks."agent-bus:history"]
+description = "List the newest tasks from the host's record, as the host"
+raw_args = true
+run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" history "$@"' history'''
+
 [tasks."agent-bus:show"]
-description = "Print every stored message of one task, as the host"
+description = "Print every message of one task, both ways, from the host's record, as the host"
 raw_args = true
 run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" show "$@"' show'''
 
@@ -50,6 +59,11 @@ run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGE
 [tasks."agent-bus:agent"]
 description = "Enroll a lab node's guest agent on the bus and start it, as the host"
 run = '''pass-cli run --env-file "$HOME/.config/mise/claude.env" --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus-start-agent" "$@"' start-agent'''
+raw_args = true
+
+[tasks."agent-bus:unenroll"]
+description = "Retire an enrolled guest agent: refuse its key and delete its inbox, as the host"
+run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- bash -c 'AGENT_BUS_SEED="$AGENT_BUS_HOST_SEED" exec "$HOME/.local/bin/agent-bus" unenroll "$@"' unenroll'''
 raw_args = true
 
 [tasks."agent-bus:agents"]
@@ -110,3 +124,18 @@ pass-cli run --env-file "$HOME/.config/mise/github.env" -- \
   -c shell_environment_policy.ignore_default_excludes=true
 '''
 
+
+[tasks."sherpa:dev-lab"]
+description = "Run the Sherpa CLI for a dev server lab (tests/environments/dev or agent): the sherpa task's env plus the host build-cache Redis for sccache.env"
+raw_args = true
+run = '''
+SCCACHE_REDIS_ENDPOINT="redis://$(sed -n 's/^server_ipv4 = "\(.*\)"$/\1/p' "$HOME/.sherpa/config/sherpa.toml"):6379" \
+SCCACHE_REDIS_PASSWORD="$(uv run --no-project --python 3.15 python -c 'import pathlib, tomllib; print(tomllib.loads((pathlib.Path.home() / ".local/state/sherpa-tests/build-cache/credentials.toml").read_text())["password"])')" \
+mise run sherpa -- "$@"
+'''
+
+[tasks."sherpa:release-bump"]
+description = "Bump Sherpa's version and changelog for a release (in a sherpa checkout), with the read-only GitHub token"
+dir = "{{cwd}}"
+raw_args = true
+run = '''pass-cli run --env-file "$HOME/.config/mise/sherpa.env" -- mise run release:bump "$@"'''
