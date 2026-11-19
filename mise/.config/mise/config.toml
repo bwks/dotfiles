@@ -94,10 +94,10 @@ raw_args = true
 run = 'pass-cli run --env-file "$HOME/.config/mise/azure.env" -- az'
 
 [tasks.claude]
-description = "Run claude"
+description = "Run claude, with bash as the shell for its commands"
 raw = true
 raw_args = true
-run = '''pass-cli run --env-file "$HOME/.config/mise/github.env" -- sh -c 'exec claude "$@" </dev/tty >/dev/tty 2>&1' '''
+run = '''pass-cli run --env-file "$HOME/.config/mise/github.env" -- sh -c 'SHELL=/bin/bash CLAUDE_CODE_SHELL=/bin/bash exec claude "$@" </dev/tty >/dev/tty 2>&1' claude </dev/null'''
 
 [tasks.terraform]
 description = "Run terraform with Proton Pass authentication"
@@ -126,7 +126,7 @@ pass-cli run --env-file "$HOME/.config/mise/github.env" -- \
 
 
 [tasks."sherpa:dev-lab"]
-description = "Run the Sherpa CLI for a dev server lab (tests/environments/dev or agent): the sherpa task's env plus the host build-cache Redis for sccache.env"
+description = "Run the Sherpa CLI for the sherpa-dev lab (tests/environments/dev, nodes dev01 and dev02): the sherpa task's env plus the host build-cache Redis for sccache.env"
 raw_args = true
 run = '''
 SCCACHE_REDIS_ENDPOINT="redis://$(sed -n 's/^server_ipv4 = "\(.*\)"$/\1/p' "$HOME/.sherpa/config/sherpa.toml"):6379" \
