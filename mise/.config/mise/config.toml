@@ -12,7 +12,9 @@ azure = "latest"
 terraform = "latest"
 codex = "latest"
 claude = "latest"
+agy = "latest"
 "github:nats-io/natscli" = "0.5.1"
+
 
 [task_config]
 dir = "{{cwd}}"
